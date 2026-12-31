@@ -29,6 +29,16 @@ class FakerDoWithTest {
     }
 
     @Test
+    void randomExpressionUsesSeedOfTheCallback() {
+        Faker faker = new Faker(Locale.US);
+        String expression = "#{random.nextInt '1','1000000'}";
+        faker.expression(expression);
+
+        int expected = faker.doWith(() -> faker.random().nextInt(1, 1_000_000), 42L);
+        assertThat(faker.doWith(() -> faker.expression(expression), 42L)).isEqualTo(String.valueOf(expected));
+    }
+
+    @Test
     void usesCustomLocaleAndRandomGeneratorForTheCallback() {
         Faker faker = new Faker(Locale.US);
         var originalRandom = faker.random();

@@ -1230,6 +1230,19 @@ class FakeValuesServiceTest {
         assertThat(faker.calls).isGreaterThan(calls);
     }
 
+    @Test
+    void fullResolverCacheKeepsNewEntries() {
+        TempProviderFaker faker = new TempProviderFaker(new FakeValuesService());
+        for (int i = 0; i < 1_024; i++) {
+            faker.expression("#{numerify '" + i + "'}");
+        }
+        assertThat(faker.expression("#{temp.length}")).isEqualTo("5");
+        int calls = faker.calls;
+
+        assertThat(faker.expression("#{temp.length}")).isEqualTo("5");
+        assertThat(faker.calls).isEqualTo(calls);
+    }
+
     public static class TempProvider extends AbstractProvider<BaseProviders> {
         TempProvider(BaseProviders faker) {
             super(faker);
@@ -1263,6 +1276,27 @@ class FakeValuesServiceTest {
 
         public String temp() {
             return "a".repeat(++calls);
+        }
+    }
+
+    @Test
+    void cachesResolverOfRandom() {
+        LookupFaker faker = new LookupFaker();
+        faker.expression("#{random.nextInt}");
+        int lookups = faker.lookups;
+
+        faker.expression("#{random.nextInt}");
+        // the provider is looked up again only when there is no entry
+        assertThat(faker.lookups).isEqualTo(lookups);
+    }
+
+    public static class LookupFaker extends BaseFaker {
+        private int lookups;
+
+        @Override
+        public <PR extends ProviderRegistration, AP extends AbstractProvider<PR>> AP getProvider(String simpleClassName) {
+            lookups++;
+            return super.getProvider(simpleClassName);
         }
     }
 
